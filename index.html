@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Web Security Concepts: SQL Injection, DoS &amp; DDoS</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">SEC-101</span>
+        <div>
+          <h1 class="brand-title">Web Application Security Concepts</h1>
+          <p class="brand-subtitle">Educational Overview: SQL Injection, DoS &amp; DDoS Mitigation</p>
+        </div>
+      </div>
+
+      <nav class="nav-links" aria-label="Primary sections">
+        <a href="#overview">Overview</a>
+        <a href="#sqli">SQL Injection</a>
+        <a href="#dos-ddos">DoS &amp; DDoS</a>
+        <a href="#comparison">Comparison</a>
+        <a href="#defenses">Defenses</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="presentBtn" class="btn btn-primary" type="button" title="Step through sections like slides">
+          Presentation Mode
+        </button>
+        <button id="themeBtn" class="btn btn-secondary" type="button" aria-label="Toggle color theme">
+          Dark Mode
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="slideBar" class="slide-bar hidden" aria-live="polite">
+    <div class="container slide-bar-inner">
+      <span id="slideCounter" class="slide-counter">Slide 1 of 5</span>
+      <div class="slide-controls">
+        <button id="prevSlideBtn" class="btn btn-secondary btn-sm" type="button">← Previous</button>
+        <button id="nextSlideBtn" class="btn btn-primary btn-sm" type="button">Next →</button>
+        <button id="exitSlideBtn" class="btn btn-ghost btn-sm" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container main-content">
+    <!-- Section 1: Overview -->
+    <section id="overview" class="card section-block" data-slide-title="Overview &amp; CIA Triad">
+      <div class="section-header">
+        <span class="pill">01 · Foundations</span>
+        <h2>Understanding Threat Categories &amp; the CIA Triad</h2>
+        <p class="lead">
+          Modern web security relies on protecting <strong>Confidentiality</strong>, <strong>Integrity</strong>, and
+          <strong>Availability</strong> (the CIA Triad). While injection flaws target data confidentiality and integrity,
+          denial-of-service threats target system availability.
+        </p>
+      </div>
+
+      <div class="grid-3">
+        <article class="mini-card">
+          <div class="mini-card-tag tag-integrity">Confidentiality &amp; Integrity</div>
+          <h3>SQL Injection (SQLi)</h3>
+          <p>
+            Occurs when untrusted user input is concatenated directly into a database query string instead of being
+            separated as a bound parameter, allowing input to alter query logic.
+          </p>
+        </article>
+
+        <article class="mini-card">
+          <div class="mini-card-tag tag-availability">Availability (Single Source)</div>
+          <h3>Denial of Service (DoS)</h3>
+          <p>
+            Occurs when a single source exhausts a service's finite compute, memory, bandwidth, or connection pool
+            resources, preventing legitimate users from accessing the system.
+          </p>
+        </article>
+
+        <article class="mini-card">
+          <div class="mini-card-tag tag-availability">Availability (Multi-Source)</div>
+          <h3>Distributed Denial of Service (DDoS)</h3>
+          <p>
+            Scales resource exhaustion across many geographically distributed hosts simultaneously, making simple
+            single-IP filtering ineffective without upstream network mitigation.
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 2: SQL Injection -->
+    <section id="sqli" class="card section-block" data-slide-title="SQL Injection &amp; Parameterization">
+      <div class="section-header">
+        <span class="pill">02 · Code vs. Data Separation</span>
+        <h2>SQL Injection: Root Cause &amp; Defensive Architecture</h2>
+        <p class="lead">
+          SQL Injection is fundamentally a <strong>parsing boundary failure</strong>. When an application mixes SQL
+          keywords and user-supplied values in one raw string, the database parser cannot distinguish instructions from data.
+        </p>
+      </div>
+
+      <div class="interactive-panel">
+        <div class="panel-toolbar">
+          <div>
+            <h3>Interactive Conceptual Parser Visualizer</h3>
+            <p class="muted">Compare how string concatenation vs. parameterized queries interpret untrusted input.</p>
+          </div>
+          <div class="segmented" role="group" aria-label="Input scenario selector">
+            <button id="sqliNormalBtn" class="seg-btn active" type="button">Standard Input</button>
+            <button id="sqliUnexpectedBtn" class="seg-btn" type="button">Unexpected Syntax Input</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Vulnerable Conceptual Architecture -->
+          <div class="arch-box arch-danger">
+            <div class="arch-header">
+              <span class="status-dot dot-danger"></span>
+              <h4>Unsafe Pattern: Dynamic String Concatenation</h4>
+            </div>
+            <p class="arch-desc">
+              Input is merged directly into the SQL command text before the database parses it.
+            </p>
+            <div class="code-box" id="unsafeQueryPreview" aria-live="polite"></div>
+            <div class="token-strip" id="unsafeTokenStrip"></div>
+            <div class="outcome-banner outcome-danger" id="unsafeOutcome"></div>
+          </div>
+
+          <!-- Safe Conceptual Architecture -->
+          <div class="arch-box arch-safe">
+            <div class="arch-header">
+              <span class="status-dot dot-safe"></span>
+              <h4>Safe Pattern: Parameterized Query (Prepared Statement)</h4>
+            </div>
+            <p class="arch-desc">
+              The query structure is compiled first with placeholders; input is bound strictly as literal data.
+            </p>
+            <div class="code-box" id="safeQueryPreview" aria-live="polite"></div>
+            <div class="token-strip" id="safeTokenStrip"></div>
+            <div class="outcome-banner outcome-safe" id="safeOutcome"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="code-examples">
+        <div class="panel-toolbar">
+          <h3>Industry-Standard Defensive Implementations</h3>
+          <button class="btn btn-secondary btn-sm copy-btn" data-copy-target="langSnippet" type="button">Copy Code</button>
+        </div>
+        <div class="tabs" role="tablist" aria-label="SQL defense language examples">
+          <button class="tab-btn sqli-tab active" data-lang="python" type="button" role="tab" aria-selected="true">Python (sqlite3)</button>
+          <button class="tab-btn sqli-tab" data-lang="node" type="button" role="tab" aria-selected="false">Node.js (pg)</button>
+          <button class="tab-btn sqli-tab" data-lang="php" type="button" role="tab" aria-selected="false">PHP (PDO)</button>
+          <button class="tab-btn sqli-tab" data-lang="java" type="button" role="tab" aria-selected="false">Java (JDBC)</button>
+        </div>
+        <pre class="code-snippet"><code id="langSnippet"></code></pre>
+      </div>
+    </section>
+
+    <!-- Section 3: DoS & DDoS -->
+    <section id="dos-ddos" class="card section-block" data-slide-title="DoS vs. DDoS &amp; Traffic Mitigation">
+      <div class="section-header">
+        <span class="pill">03 · Availability &amp; Resilience</span>
+        <h2>DoS vs. DDoS: Traffic Patterns &amp; Mitigation</h2>
+        <p class="lead">
+          Denial-of-Service attacks overwhelm finite capacity—at the network layer (volumetric), transport layer (stateful
+          connection exhaustion), or application layer (expensive HTTP requests).
+        </p>
+      </div>
+
+      <div class="interactive-panel">
+        <div class="panel-toolbar">
+          <div>
+            <h3>Conceptual Traffic &amp; Defense Diagram</h3>
+            <p class="muted">Select a traffic scenario and toggle layered defenses to observe availability impact.</p>
+          </div>
+          <div class="sim-controls">
+            <div class="segmented" role="group" aria-label="Traffic scenario">
+              <button class="seg-btn active" data-mode="normal" type="button">Normal Traffic</button>
+              <button class="seg-btn" data-mode="dos" type="button">DoS (Single Source)</button>
+              <button class="seg-btn" data-mode="ddos" type="button">DDoS (Distributed)</button>
+            </div>
+            <label class="toggle-wrap">
+              <input id="defenseToggle" type="checkbox" />
+              <span class="toggle-label">Enable Layered Defense</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="sim-layout">
+          <div class="canvas-wrap">
+            <canvas id="trafficCanvas" width="760" height="320" aria-label="Conceptual network traffic diagram"></canvas>
+          </div>
+
+          <aside class="telemetry-panel" aria-live="polite">
+            <h4>Conceptual Server Health</h4>
+            <div class="metric">
+              <div class="metric-row">
+                <span>Server Load</span>
+                <strong id="loadVal">18%</strong>
+              </div>
+              <div class="meter"><div id="loadBar" class="meter-fill fill-safe" style="width: 18%"></div></div>
+            </div>
+
+            <div class="metric">
+              <div class="metric-row">
+                <span>Legitimate Availability</span>
+                <strong id="availVal">100%</strong>
+              </div>
+              <div class="meter"><div id="availBar" class="meter-fill fill-safe" style="width: 100%"></div></div>
+            </div>
+
+            <div class="metric-note" id="simSummary">
+              Baseline state: Normal user requests flow cleanly to the application server with ample capacity headroom.
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div class="grid-3 mt-md">
+        <article class="mini-card">
+          <h4>Volumetric (Layer 3/4)</h4>
+          <p>Saturates network bandwidth using high packet volume. Mitigated upstream via Anycast routing and ISP/CDN scrubbing centers.</p>
+        </article>
+        <article class="mini-card">
+          <h4>Protocol Exhaustion (Layer 4)</h4>
+          <p>Consumes connection state tables (e.g., half-open handshakes). Mitigated via SYN cookies, state timeouts, and firewall limits.</p>
+        </article>
+        <article class="mini-card">
+          <h4>Application Layer (Layer 7)</h4>
+          <p>Triggers CPU- or database-heavy endpoints. Mitigated via rate limiting, caching, WAF rules, and auto-scaling.</p>
+        </article>
+      </div>
+
+      <div class="code-examples">
+        <div class="panel-toolbar">
+          <div>
+            <h3>Defensive Coding Examples: Rate Limiting, Timeouts &amp; Edge Filtering</h3>
+            <p class="muted">Running live on this localhost server (<code>server.js</code>) — limit: 5 requests per 10 seconds.</p>
+          </div>
+          <div class="sim-controls">
+            <button id="testRateLimitBtn" class="btn btn-primary btn-sm" type="button">
+              Send 1 Health Check (/api/health)
+            </button>
+            <button class="btn btn-secondary btn-sm copy-btn" data-copy-target="dosSnippet" type="button">Copy Code</button>
+          </div>
+        </div>
+        <div id="rateLimitOutput" class="outcome-banner outcome-safe mb-sm hidden" aria-live="polite"></div>
+        <div class="tabs" role="tablist" aria-label="DoS and DDoS defense code examples">
+          <button class="tab-btn dos-tab active" data-dos="node" type="button" role="tab" aria-selected="true">Node.js (Rate Limiter)</button>
+          <button class="tab-btn dos-tab" data-dos="nginx" type="button" role="tab" aria-selected="false">Nginx (Proxy Limits)</button>
+          <button class="tab-btn dos-tab" data-dos="python" type="button" role="tab" aria-selected="false">Python (Middleware)</button>
+          <button class="tab-btn dos-tab" data-dos="headers" type="button" role="tab" aria-selected="false">CDN Cache Offload</button>
+        </div>
+        <pre class="code-snippet"><code id="dosSnippet"></code></pre>
+      </div>
+    </section>
+
+    <!-- Section 4: Comparison Matrix -->
+    <section id="comparison" class="card section-block" data-slide-title="Side-by-Side Comparison">
+      <div class="section-header">
+        <span class="pill">04 · Academic Comparison</span>
+        <h2>SQL Injection vs. DoS vs. DDoS</h2>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Dimension</th>
+              <th>SQL Injection (SQLi)</th>
+              <th>Denial of Service (DoS)</th>
+              <th>Distributed DoS (DDoS)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Primary CIA Impact</strong></td>
+              <td>Confidentiality &amp; Integrity (and sometimes Availability)</td>
+              <td>Availability</td>
+              <td>Availability</td>
+            </tr>
+            <tr>
+              <td><strong>Target Layer</strong></td>
+              <td>Application / Database query parser</td>
+              <td>Network, Transport, or Application resources</td>
+              <td>Network, Transport, or Application resources at scale</td>
+            </tr>
+            <tr>
+              <td><strong>Traffic Origin</strong></td>
+              <td>Single crafted request or session</td>
+              <td>Single host or narrow IP range</td>
+              <td>Hundreds to millions of distributed hosts</td>
+            </tr>
+            <tr>
+              <td><strong>Root Cause</strong></td>
+              <td>Mixing untrusted data with SQL command syntax</td>
+              <td>Unbounded resource consumption without throttling</td>
+              <td>Asymmetric bandwidth/compute exhaustion</td>
+            </tr>
+            <tr>
+              <td><strong>Primary Defenses</strong></td>
+              <td>Parameterized queries, ORM bindings, least privilege</td>
+              <td>Rate limiting, timeouts, input bounds, IP throttling</td>
+              <td>Anycast CDN, WAF, traffic scrubbing, auto-scaling</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Defensive Engineering Checklist -->
+    <section id="defenses" class="card section-block" data-slide-title="Defensive Best Practices">
+      <div class="section-header">
+        <span class="pill">05 · Engineering Controls</span>
+        <h2>Defense-in-Depth Best Practices</h2>
+        <p class="lead">
+          Security controls work best in layers so that no single failure compromises the database or knocks the service offline.
+        </p>
+      </div>
+
+      <div class="grid-2">
+        <div class="checklist-card">
+          <h3>Preventing SQL Injection</h3>
+          <ul class="check-list">
+            <li><strong>Parameterized Queries Everywhere:</strong> Use prepared statements or safe ORM query builders for all database calls.</li>
+            <li><strong>Allow-list Validation:</strong> Strictly validate identifiers (e.g., sort columns, table names) against fixed allow-lists when dynamic clauses are unavoidable.</li>
+            <li><strong>Principle of Least Privilege:</strong> Restrict database accounts to only the minimum tables and operations required.</li>
+            <li><strong>Generic Error Handling:</strong> Log detailed database errors internally while returning neutral messages to clients.</li>
+          </ul>
+        </div>
+
+        <div class="checklist-card">
+          <h3>Mitigating DoS &amp; DDoS</h3>
+          <ul class="check-list">
+            <li><strong>Edge Caching &amp; Anycast CDN:</strong> Serve static/cacheable responses from distributed edge nodes before traffic reaches origin servers.</li>
+            <li><strong>Rate Limiting &amp; Quotas:</strong> Enforce per-IP, per-token, and per-endpoint request caps with clear HTTP 429 responses.</li>
+            <li><strong>Strict Timeouts &amp; Payload Limits:</strong> Cap header sizes, body sizes, and idle socket durations to protect worker pools.</li>
+            <li><strong>Telemetry &amp; Alerting:</strong> Monitor p95 latency, queue depth, and traffic anomalies for rapid incident response.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>Educational Cybersecurity Presentation · Defensive Architecture &amp; Conceptual Models</span>
+      <span class="muted">Tip: Press <strong>Presentation Mode</strong> and use ← / → arrow keys during your talk.</span>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
